@@ -623,6 +623,11 @@ distribute result [%0->$$151]
 ```
 
 ## AQL (with SWAP)
+
+for $t1 in tmp1()
+for $t2 in tmp2()
+where $t1.p_partkey = $t2.p_partkey
+
 ```
 distribute result [%0->$$165]
 -- DISTRIBUTE_RESULT  |UNPARTITIONED|
