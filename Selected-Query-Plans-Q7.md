@@ -368,3 +368,191 @@ distribute result [%0->$$130]
                                                                                   empty-tuple-source
                                                                                   -- EMPTY_TUPLE_SOURCE  |PARTITIONED|
 ```
+
+## AQL (with SWAP)
+for $t in q7_volume_shipping_tmp()  
+for $locs in (...)  
+```
+distribute result [%0->$$95]
+-- DISTRIBUTE_RESULT  |PARTITIONED|
+  exchange
+  -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+    project ([$$95])
+    -- STREAM_PROJECT  |PARTITIONED|
+      assign [$$95] <- [function-call: asterix:closed-object-constructor, Args:[AString: {supp_nation}, %0->$$11, AString: {cust_nation}, %0->$$12, AString: {l_year}, %0->$$13, AString: {revenue}, %0->$$112]]
+      -- ASSIGN  |PARTITIONED|
+        exchange
+        -- SORT_MERGE_EXCHANGE [$$11(ASC), $$12(ASC), $$13(ASC) ]  |PARTITIONED|
+          group by ([$$11 := %0->$$139; $$12 := %0->$$140; $$13 := %0->$$141]) decor ([]) {
+                    aggregate [$$112] <- [function-call: asterix:agg-sum, Args:[%0->$$138]]
+                    -- AGGREGATE  |LOCAL|
+                      nested tuple source
+                      -- NESTED_TUPLE_SOURCE  |LOCAL|
+                 }
+          -- SORT_GROUP_BY[$$139, $$140, $$141]  |PARTITIONED|
+            exchange
+            -- HASH_PARTITION_EXCHANGE [$$139, $$140, $$141]  |PARTITIONED|
+              group by ([$$139 := %0->$$98; $$140 := %0->$$99; $$141 := %0->$$10]) decor ([]) {
+                        aggregate [$$138] <- [function-call: asterix:agg-local-sum, Args:[function-call: asterix:numeric-multiply, Args:[%0->$$121, function-call: asterix:numeric-subtract, Args:[AInt64: {1}, %0->$$122]]]]
+                        -- AGGREGATE  |LOCAL|
+                          nested tuple source
+                          -- NESTED_TUPLE_SOURCE  |LOCAL|
+                     }
+              -- SORT_GROUP_BY[$$98, $$99, $$10]  |PARTITIONED|
+                exchange
+                -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                  project ([$$98, $$99, $$121, $$122, $$10])
+                  -- STREAM_PROJECT  |PARTITIONED|
+                    assign [$$10] <- [function-call: asterix:get-year, Args:[%0->$$107]]
+                    -- ASSIGN  |PARTITIONED|
+                      project ([$$98, $$99, $$121, $$122, $$107])
+                      -- STREAM_PROJECT  |PARTITIONED|
+                        exchange
+                        -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                          join (function-call: algebricks:and, Args:[function-call: algebricks:eq, Args:[%0->$$129, %0->$$101], function-call: algebricks:eq, Args:[%0->$$134, %0->$$100]])
+                          -- HYBRID_HASH_JOIN [$$101, $$100][$$129, $$134]  |PARTITIONED|
+                            exchange
+                            -- HASH_PARTITION_EXCHANGE [$$101, $$100]  |PARTITIONED|
+                              join (function-call: algebricks:or, Args:[function-call: algebricks:and, Args:[function-call: algebricks:eq, Args:[%0->$$98, AString: {FRANCE}], function-call: algebricks:eq, Args:[%0->$$99, AString: {GERMANY}]], function-call: algebricks:and, Args:[function-call: algebricks:eq, Args:[%0->$$98, AString: {GERMANY}], function-call: algebricks:eq, Args:[%0->$$99, AString: {FRANCE}]]])
+                              -- NESTED_LOOP  |PARTITIONED|
+                                exchange
+                                -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                  project ([$$98, $$100])
+                                  -- STREAM_PROJECT  |PARTITIONED|
+                                    assign [$$98, $$100] <- [%0->$$99, %0->$$101]
+                                    -- ASSIGN  |PARTITIONED|
+                                      exchange
+                                      -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                        replicate
+                                        -- REPLICATE  |PARTITIONED|
+                                          exchange
+                                          -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                            project ([$$99, $$101])
+                                            -- STREAM_PROJECT  |PARTITIONED|
+                                              assign [$$99] <- [function-call: asterix:field-access-by-index, Args:[%0->$$18, AInt32: {1}]]
+                                              -- ASSIGN  |PARTITIONED|
+                                                exchange
+                                                -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                  data-scan []<-[$$101, $$18] <- tpch_450:Nation
+                                                  -- DATASOURCE_SCAN  |PARTITIONED|
+                                                    exchange
+                                                    -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                      empty-tuple-source
+                                                      -- EMPTY_TUPLE_SOURCE  |PARTITIONED|
+                                exchange
+                                -- BROADCAST_EXCHANGE  |PARTITIONED|
+                                  replicate
+                                  -- REPLICATE  |PARTITIONED|
+                                    exchange
+                                    -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                      project ([$$99, $$101])
+                                      -- STREAM_PROJECT  |PARTITIONED|
+                                        assign [$$99] <- [function-call: asterix:field-access-by-index, Args:[%0->$$18, AInt32: {1}]]
+                                        -- ASSIGN  |PARTITIONED|
+                                          exchange
+                                          -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                            data-scan []<-[$$101, $$18] <- tpch_450:Nation
+                                            -- DATASOURCE_SCAN  |PARTITIONED|
+                                              exchange
+                                              -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                empty-tuple-source
+                                                -- EMPTY_TUPLE_SOURCE  |PARTITIONED|
+                            exchange
+                            -- HASH_PARTITION_EXCHANGE [$$129, $$134]  |PARTITIONED|
+                              project ([$$129, $$134, $$121, $$122, $$107])
+                              -- STREAM_PROJECT  |PARTITIONED|
+                                exchange
+                                -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                  join (function-call: algebricks:eq, Args:[%0->$$106, %0->$$123])
+                                  -- HYBRID_HASH_JOIN [$$123][$$106]  |PARTITIONED|
+                                    exchange
+                                    -- HASH_PARTITION_EXCHANGE [$$123]  |PARTITIONED|
+                                      project ([$$129, $$121, $$122, $$107, $$123])
+                                      -- STREAM_PROJECT  |PARTITIONED|
+                                        exchange
+                                        -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                          join (function-call: algebricks:eq, Args:[%0->$$105, %0->$$124])
+                                          -- HYBRID_HASH_JOIN [$$124][$$105]  |PARTITIONED|
+                                            exchange
+                                            -- HASH_PARTITION_EXCHANGE [$$124]  |PARTITIONED|
+                                              project ([$$121, $$122, $$107, $$123, $$124])
+                                              -- STREAM_PROJECT  |PARTITIONED|
+                                                exchange
+                                                -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                  join (function-call: algebricks:eq, Args:[%0->$$104, %0->$$102])
+                                                  -- HYBRID_HASH_JOIN [$$102][$$104]  |PARTITIONED|
+                                                    exchange
+                                                    -- HASH_PARTITION_EXCHANGE [$$102]  |PARTITIONED|
+                                                      select (function-call: algebricks:and, Args:[function-call: algebricks:ge, Args:[%0->$$107, AString: {1995-01-01}], function-call: algebricks:le, Args:[%0->$$107, AString: {1996-12-31}]])
+                                                      -- STREAM_SELECT  |PARTITIONED|
+                                                        project ([$$102, $$121, $$122, $$123, $$107])
+                                                        -- STREAM_PROJECT  |PARTITIONED|
+                                                          assign [$$123, $$122, $$121, $$107] <- [function-call: asterix:field-access-by-index, Args:[%0->$$3, AInt32: {2}], function-call: asterix:field-access-by-index, Args:[%0->$$3, AInt32: {6}], function-call: asterix:field-access-by-index, Args:[%0->$$3, AInt32: {5}], function-call: asterix:field-access-by-index, Args:[%0->$$3, AInt32: {10}]]
+                                                          -- ASSIGN  |PARTITIONED|
+                                                            project ([$$3, $$102])
+                                                            -- STREAM_PROJECT  |PARTITIONED|
+                                                              exchange
+                                                              -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                                unnest-map [$$102, $$103, $$3] <- function-call: asterix:index-search, Args:[AString: {LineItem}, AInt32: {0}, AString: {tpch_450}, AString: {LineItem}, ABoolean: {false}, ABoolean: {false}, AInt32: {2}, %0->$$145, %0->$$146, AInt32: {2}, %0->$$145, %0->$$146, TRUE, TRUE, TRUE]
+                                                                -- BTREE_SEARCH  |PARTITIONED|
+                                                                  exchange
+                                                                  -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                                    order (ASC, %0->$$145) (ASC, %0->$$146) 
+                                                                    -- STABLE_SORT [$$145(ASC), $$146(ASC)]  |PARTITIONED|
+                                                                      exchange
+                                                                      -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                                        project ([$$145, $$146])
+                                                                        -- STREAM_PROJECT  |PARTITIONED|
+                                                                          exchange
+                                                                          -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                                            unnest-map [$$144, $$145, $$146] <- function-call: asterix:index-search, Args:[AString: {lineitem_shipdateIx}, AInt32: {0}, AString: {tpch_450}, AString: {LineItem}, ABoolean: {false}, ABoolean: {false}, AInt32: {1}, %0->$$142, AInt32: {1}, %0->$$143, TRUE, TRUE, FALSE]
+                                                                            -- BTREE_SEARCH  |PARTITIONED|
+                                                                              exchange
+                                                                              -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                                                assign [$$142, $$143] <- [AString: {1995-01-01}, AString: {1996-12-31}]
+                                                                                -- ASSIGN  |PARTITIONED|
+                                                                                  empty-tuple-source
+                                                                                  -- EMPTY_TUPLE_SOURCE  |PARTITIONED|
+                                                    exchange
+                                                    -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                      project ([$$104, $$124])
+                                                      -- STREAM_PROJECT  |PARTITIONED|
+                                                        assign [$$124] <- [function-call: asterix:field-access-by-index, Args:[%0->$$4, AInt32: {1}]]
+                                                        -- ASSIGN  |PARTITIONED|
+                                                          exchange
+                                                          -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                            data-scan []<-[$$104, $$4] <- tpch_450:Orders
+                                                            -- DATASOURCE_SCAN  |PARTITIONED|
+                                                              exchange
+                                                              -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                                empty-tuple-source
+                                                                -- EMPTY_TUPLE_SOURCE  |PARTITIONED|
+                                            exchange
+                                            -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                              project ([$$129, $$105])
+                                              -- STREAM_PROJECT  |PARTITIONED|
+                                                assign [$$129] <- [function-call: asterix:field-access-by-index, Args:[%0->$$6, AInt32: {3}]]
+                                                -- ASSIGN  |PARTITIONED|
+                                                  exchange
+                                                  -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                    data-scan []<-[$$105, $$6] <- tpch_450:Customer
+                                                    -- DATASOURCE_SCAN  |PARTITIONED|
+                                                      exchange
+                                                      -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                        empty-tuple-source
+                                                        -- EMPTY_TUPLE_SOURCE  |PARTITIONED|
+                                    exchange
+                                    -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                      project ([$$134, $$106])
+                                      -- STREAM_PROJECT  |PARTITIONED|
+                                        assign [$$134] <- [function-call: asterix:field-access-by-index, Args:[%0->$$8, AInt32: {3}]]
+                                        -- ASSIGN  |PARTITIONED|
+                                          exchange
+                                          -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                            data-scan []<-[$$106, $$8] <- tpch_450:Supplier
+                                            -- DATASOURCE_SCAN  |PARTITIONED|
+                                              exchange
+                                              -- ONE_TO_ONE_EXCHANGE  |PARTITIONED|
+                                                empty-tuple-source
+                                                -- EMPTY_TUPLE_SOURCE  |PARTITIONED|
+```
